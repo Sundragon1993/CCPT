@@ -4,10 +4,11 @@ import json
 from utils import NumpyEncoder
 import time
 
+
 class Runner:
     def __init__(self, agent, frequency, env, save_frequency=3000, logging=100, total_episode=1e10, curriculum=None,
                  frequency_mode='episodes', random_actions=None, curriculum_mode='steps', evaluation=False,
-                 callback_function = None, motivation=None,
+                 callback_function=None, motivation=None,
                  # IRL
                  reward_model=None, fixed_reward_model=False, dems_name='', reward_frequency=30,
                  # Adversarial Play
@@ -98,10 +99,10 @@ class Runner:
                 # self.env.set_demonstrations(dems)
 
                 print('Demonstrations loaded! We have ' + str(len(dems['obs'])) + " timesteps in these demonstrations")
-                #print('and ' + str(len(vals['obs'])) + " timesteps in these validations.")
+                # print('and ' + str(len(vals['obs'])) + " timesteps in these validations.")
 
                 # Getting initial experience from the environment to do the first training epoch of the reward model
-                self.get_experience(env, self.reward_frequency, random=True)
+                self.get_experience(env, self.reward_frequency, random=True, verbose=True)
                 self.reward_model.train()
 
         # For curriculum training
@@ -119,7 +120,6 @@ class Runner:
                 self.history = self.load_model(agent.model_name, agent)
                 self.ep = len(self.history['episode_timesteps'])
                 self.total_step = np.sum(self.history['episode_timesteps'])
-
 
         # Decaying weight of the motivation/inverse reinforcement learning model
         self.last_episode_for_decaying = 0
@@ -167,7 +167,8 @@ class Runner:
                     action, logprob, probs = self.agent.eval([state])
 
                 else:
-                    action, logprob, probs, internal_n, v_internal_n = self.agent.eval_recurrent([state], internal, v_internal)
+                    action, logprob, probs, internal_n, v_internal_n = self.agent.eval_recurrent([state], internal,
+                                                                                                 v_internal)
 
                 # If we want to test the agent, we take the highest probability action instead of the sampled
                 # one output by eval()
@@ -196,7 +197,6 @@ class Runner:
                 # Add the next state to the motivation buffer
                 # - The intrinsic reward will be added later -
                 if self.motivation is not None:
-
                     motivation_reward = self.motivation.eval([state_n])
                     print(motivation_reward)
                     self.motivation.add_to_buffer(state_n)
@@ -205,9 +205,8 @@ class Runner:
                 # Add the next state to the IRL buffer
                 # - The intrinsic reward will be added later -
                 if self.reward_model is not None:
-
                     irl_reward = self.reward_model.eval([state], [state_n],
-                                                            [action])
+                                                        [action])
                     print(irl_reward)
                     self.reward_model.add_to_policy_buffer([state], [state_n], [action])
 
@@ -229,7 +228,7 @@ class Runner:
                         self.agent.add_to_buffer(state, state_n, action, reward, logprob, done,
                                                  internal.c[0], internal.h[0], v_internal.c[0], v_internal.h[0])
                     except Exception as e:
-                        zero_state = np.reshape(internal[0], [-1,])
+                        zero_state = np.reshape(internal[0], [-1, ])
                         self.agent.add_to_buffer(state, state_n, action, reward, logprob, done,
                                                  zero_state, zero_state, zero_state, zero_state)
                     internal = internal_n
@@ -309,7 +308,7 @@ class Runner:
 
                 if self.reward_model is not None:
                     print('Mean of {} environment episode reward after {} episodes: {}'.
-                            format(self.logging, self.ep, np.mean(self.history['env_rewards'][-self.logging:])))
+                          format(self.logging, self.ep, np.mean(self.history['env_rewards'][-self.logging:])))
 
                 print('The agent made a total of {} steps'.format(self.total_step))
 
@@ -363,7 +362,7 @@ class Runner:
                     # intrinsic_rews -= self.reward_model.r_norm.mean
                     # intrinsic_rews /= self.reward_model.r_norm.std
 
-                    #intrinsic_rews = (intrinsic_rews - np.min(intrinsic_rews)) / (np.max(intrinsic_rews) - np.min(intrinsic_rews))
+                    # intrinsic_rews = (intrinsic_rews - np.min(intrinsic_rews)) / (np.max(intrinsic_rews) - np.min(intrinsic_rews))
                     intrinsic_rews -= np.mean(intrinsic_rews)
                     intrinsic_rews /= np.std(intrinsic_rews)
                     if self.last_episode_for_decaying > 0:
@@ -373,7 +372,8 @@ class Runner:
 
                     if self.alternate_frequency > 0:
                         if self.alternate_turn == 1:
-                            self.agent.buffer['rewards'] = list(intrinsic_rews + np.asarray(self.agent.buffer['rewards']))
+                            self.agent.buffer['rewards'] = list(
+                                intrinsic_rews + np.asarray(self.agent.buffer['rewards']))
                     else:
                         self.agent.buffer['rewards'] = list(intrinsic_rews + np.asarray(self.agent.buffer['rewards']))
 
@@ -392,7 +392,6 @@ class Runner:
                 if self.reward_model is not None and not self.fixed_reward_model:
                     self.update_reward_model()
 
-
             # Save model and statistics
             if self.ep > 0 and self.ep % self.save_frequency == 0:
                 self.save_model(self.history, self.agent.model_name, self.curriculum, self.agent)
@@ -400,8 +399,8 @@ class Runner:
             # Decaying the motivation weight
             if self.last_episode_for_decaying > 0:
                 if self.ep < self.last_episode_for_decaying:
-                    self.motivation.motivation_weight -= ((0.8 - self.min_motivation_weight) / self.last_episode_for_decaying)
-
+                    self.motivation.motivation_weight -= (
+                            (0.8 - self.min_motivation_weight) / self.last_episode_for_decaying)
 
     def save_model(self, history, model_name, curriculum, agent):
 
@@ -484,9 +483,11 @@ class Runner:
         if self.adversarial_play:
             if curriculum_step > self.current_curriculum_step:
                 # Save the current version of the main agent
-                self.agent.save_model(name=self.agent.model_name + '_' + str(curriculum_step), folder='saved/adversarial')
+                self.agent.save_model(name=self.agent.model_name + '_' + str(curriculum_step),
+                                      folder='saved/adversarial')
                 # Load the weights of the current version of the main agent to the double agent
-                self.double_agent.load_model(name=self.agent.model_name + '_' + str(curriculum_step), folder='saved/adversarial')
+                self.double_agent.load_model(name=self.agent.model_name + '_' + str(curriculum_step),
+                                             folder='saved/adversarial')
 
         self.current_curriculum_step = curriculum_step
 
@@ -496,13 +497,13 @@ class Runner:
     # Update its statistics AND train the model. We print also the model loss
     def update_motivation(self):
         loss = self.motivation.train()
-        #print('Mean motivation loss = {}'.format(loss))
+        # print('Mean motivation loss = {}'.format(loss))
 
     # Update reward model
     # Update its statistics AND train the model. We print also the model loss
     def update_reward_model(self):
         loss, _ = self.reward_model.train()
-        #print('Mean reward loss = {}'.format(loss))
+        # print('Mean reward loss = {}'.format(loss))
 
     # For IRL, get initial experience from environment, the agent act in the env without update itself
     def get_experience(self, env, num_discriminator_exp=None, verbose=False, random=False):

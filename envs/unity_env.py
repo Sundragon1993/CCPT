@@ -1,8 +1,11 @@
 import numpy as np
 from mlagents.envs import UnityEnvironment
+# from mlagents_envs.environment import UnityEnvironment
+
 import matplotlib.pyplot as plt
 import logging as logs
 from copy import deepcopy
+
 
 class PlayTestEnvironment:
 
@@ -28,7 +31,6 @@ class PlayTestEnvironment:
 
         # Defined the values to sample for goal-conditioned policy
         self.reward_weights = None
-
 
     def execute(self, actions, visualize=False):
         env_info = self.unity_env.step([actions])[self.default_brain]
@@ -64,7 +66,7 @@ class PlayTestEnvironment:
         self.win_weight = self.config['win_weight']
         self.sample_weights = self.reward_weights[np.random.randint(len(self.reward_weights))]
         self.sample_win = self.win_weight[np.random.randint(len(self.win_weight))]
-        self.sample_weights = [self.sample_win, self.sample_weights, 1-self.sample_weights]
+        self.sample_weights = [self.sample_win, self.sample_weights, 1 - self.sample_weights]
 
         if self.dems is not None:
             self.sample_position_from_dems()

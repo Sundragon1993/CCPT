@@ -35,7 +35,7 @@ parser.add_argument('-dn', '--dems-name', help="The name of the demonstrations f
 parser.add_argument('-m', '--motivation', dest='use_motivation', action='store_true')
 
 parser.set_defaults(use_reward_model=True)
-parser.set_defaults(parallel=True)
+parser.set_defaults(parallel=False)
 parser.set_defaults(use_motivation=True)
 
 args = parser.parse_args()
